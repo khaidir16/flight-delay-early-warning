@@ -1,0 +1,513 @@
+{
+  "design": "retrospective replay; final archived schedule assumed known by H-6; corrected archives, not live vintages",
+  "inputs": {
+    "AIRPORT_HOLDOUT_MANIFEST.csv": "27dd5b759ca02a67bb96f801dc34ebeaa00e8bf128ccc879bcdeaedc096ae87e",
+    "DATASET_MANIFEST.csv": "655dec1c22b75b0b6d5685a3bc652605a41f8fffba83a3ba4efaf5cb8ed37359",
+    "AIRPORT_WEATHER_STATION_MAPPING.csv": "d7a39e775f315a1b73504dabf4580fb9f1081ac8ee5429150735c18e16016a3f",
+    "weather.py": "7f39698dffd20b8a1ced16882ca50523012fe189e24365c8d83b8a30ebb9cc1e"
+  },
+  "versions": {
+    "polars": "1.42.0",
+    "numpy": "2.2.6"
+  },
+  "seed": 2718,
+  "airport_draw": "PCG64; 2018 in-scope scheduled departures incl cancellations, ID tie break, array_split, sorted-ID permutation, ceiling 20% per tertile",
+  "holdout": [
+    10136,
+    10245,
+    10423,
+    10431,
+    10551,
+    10558,
+    10577,
+    10581,
+    10693,
+    10721,
+    10918,
+    10990,
+    11003,
+    11027,
+    11067,
+    11097,
+    11111,
+    11233,
+    11274,
+    11603,
+    11612,
+    11618,
+    11775,
+    11867,
+    11980,
+    12129,
+    12173,
+    12197,
+    12244,
+    12255,
+    12264,
+    12389,
+    12519,
+    12758,
+    12819,
+    12891,
+    12892,
+    12899,
+    13121,
+    13204,
+    13230,
+    13342,
+    13377,
+    13422,
+    13433,
+    13459,
+    13495,
+    13891,
+    13933,
+    14006,
+    14082,
+    14100,
+    14113,
+    14576,
+    14633,
+    14674,
+    14679,
+    14698,
+    14730,
+    14761,
+    14802,
+    14814,
+    14893,
+    14952,
+    15041,
+    15048,
+    15074,
+    15304,
+    15370,
+    15389,
+    15412,
+    15841
+  ],
+  "service_months": [
+    [
+      "2018-01",
+      "2021-09",
+      "train"
+    ],
+    [
+      "2021-10",
+      "2021-12",
+      "refit_bridge"
+    ],
+    [
+      "2022-01",
+      "2022-09",
+      "tune"
+    ],
+    [
+      "2022-10",
+      "2022-12",
+      "embargo"
+    ],
+    [
+      "2023-01",
+      "2023-06",
+      "calibration"
+    ],
+    [
+      "2023-07",
+      "2023-09",
+      "embargo"
+    ],
+    [
+      "2023-10",
+      "2024-09",
+      "validation"
+    ],
+    [
+      "2024-10",
+      "2024-12",
+      "embargo"
+    ],
+    [
+      "2025-01",
+      "2025-12",
+      "test"
+    ]
+  ],
+  "refit_union": [
+    "train",
+    "refit_bridge",
+    "tune"
+  ],
+  "embargo": "no evaluation or fitting; refit_bridge is used only at refit",
+  "development": "exclude either endpoint in U before any fit",
+  "test": "U origin reserved, any destination; K both endpoints present as refit origins; other routes descriptive only",
+  "target": "DepDelay >= 15 agrees with DepDel15; operated, including valid diversions; DepDelay > -60",
+  "horizons": [
+    6,
+    3,
+    1
+  ],
+  "lag_minutes": [
+    30,
+    15,
+    60
+  ],
+  "primary_lag": 30,
+  "max_age_min": 120,
+  "source": "GHCNh only; latest eligible FM15/FM16; no fallback to IEM or ISD",
+  "features": {
+    "A": [
+      "carrier",
+      "distance_mi",
+      "minute_sin",
+      "minute_cos",
+      "weekday_sin",
+      "weekday_cos",
+      "month_sin",
+      "month_cos"
+    ],
+    "B": [
+      "carrier",
+      "distance_mi",
+      "minute_sin",
+      "minute_cos",
+      "weekday_sin",
+      "weekday_cos",
+      "month_sin",
+      "month_cos",
+      "temperature",
+      "dew_point_temperature",
+      "wind_speed",
+      "wind_gust",
+      "visibility",
+      "ceiling_height",
+      "age_min",
+      "temperature_missing",
+      "dew_point_temperature_missing",
+      "wind_speed_missing",
+      "wind_gust_missing",
+      "visibility_missing",
+      "ceiling_height_missing",
+      "age_min_missing"
+    ],
+    "coverage_only": [
+      "carrier",
+      "distance_mi",
+      "minute_sin",
+      "minute_cos",
+      "weekday_sin",
+      "weekday_cos",
+      "month_sin",
+      "month_cos",
+      "age_min",
+      "temperature_missing",
+      "dew_point_temperature_missing",
+      "wind_speed_missing",
+      "wind_gust_missing",
+      "visibility_missing",
+      "ceiling_height_missing",
+      "age_min_missing"
+    ]
+  },
+  "fit_only": "learn on train, reset on refit_union; median, drop all-null continuous fields, retain masks; standardize LR/GAM/MLP; one-hot carrier with unknown, categorical for CatBoost",
+  "class_weight": null,
+  "resampling": false,
+  "models": {
+    "baseline": {
+      "group": [
+        "carrier",
+        "month",
+        "minute//360"
+      ],
+      "prior_weight": 100,
+      "fallback": "fit prevalence"
+    },
+    "LogisticRegression": {
+      "C": [
+        0.01,
+        0.1,
+        1,
+        10
+      ],
+      "penalty": "l2"
+    },
+    "GAM": {
+      "basis_size": [
+        6,
+        10
+      ],
+      "penalty": [
+        0.1,
+        1,
+        10
+      ],
+      "basis": "cubic, second differences"
+    },
+    "RandomForest": {
+      "max_depth": [
+        8,
+        14
+      ],
+      "min_samples_leaf": [
+        25,
+        100,
+        400
+      ],
+      "n_estimators": 300,
+      "max_features": "sqrt",
+      "bootstrap": true
+    },
+    "LightGBM": {
+      "num_leaves": [
+        15,
+        31,
+        63
+      ],
+      "learning_rate": [
+        0.03,
+        0.08
+      ],
+      "n_estimators": 400,
+      "min_child_samples": 100
+    },
+    "CatBoost": {
+      "depth": [
+        4,
+        6,
+        8
+      ],
+      "learning_rate": [
+        0.03,
+        0.08
+      ],
+      "iterations": 400,
+      "grow_policy": "SymmetricTree"
+    },
+    "MLP": {
+      "hidden_units": [
+        32,
+        64,
+        128
+      ],
+      "dropout": [
+        0,
+        0.2
+      ],
+      "activation": "relu",
+      "optimizer": "Adam",
+      "learning_rate": 0.001,
+      "epochs": 20,
+      "batch_size": 1024
+    }
+  },
+  "selection": "Cartesian grid in listed order, first minimum tune log loss, clip [1e-6,1-1e-6]; one A, B mean across leads with shared settings, separate fits",
+  "calibration": "unweighted logit slope/intercept per score including baseline; stop on failure or nonpositive slope",
+  "threshold": {
+    "split": "validation",
+    "fpr_max": 0.1,
+    "policy": "p >= t; distinct scores and >1 sentinel; max recall, then min FPR, then max t; lock globally before test"
+  },
+  "primary": {
+    "model": "LightGBM",
+    "features": "B",
+    "group": "test_unseen",
+    "recall_lower": 0.2,
+    "fpr_upper": 0.12,
+    "rule": "largest supported lead, simultaneous one-sided 95% max signed errors eq.20; none if empty; not estimable if class absent"
+  },
+  "bootstrap": {
+    "seed": 2718,
+    "replicates": 2000,
+    "days": 7,
+    "sensitivity_days": 14,
+    "unit": "scheduled UTC dates, overlapping blocks, shared test draws, independent validation; secondary origin resampling within tertiles"
+  },
+  "contrasts": [
+    "paired B-A and successive B leads for recall/FPR; ten max-absolute tests in U",
+    "K minus validation restricted to K endpoints; U minus K; shared destinations",
+    "flight and airport macro; tertiles; true/false warnings per 1000",
+    "precision, F1, ROC AUC, average precision, Brier, log loss, validation deciles and isotonic diagnostics"
+  ],
+  "sensitivity": [
+    "refit/recalibrate/relock at lags 15/60, coverage_only, omit 2020-21, and exclude later BTS snapshots",
+    "fixed rules: all leads matched, own cutoff cohort, 10% test ceiling"
+  ],
+  "revision_exceptions": [
+    {
+      "stage": "train",
+      "month": "2018-01",
+      "modified": "2023-04-13",
+      "boundary": "2022-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "refit",
+      "month": "2018-01",
+      "modified": "2023-04-13",
+      "boundary": "2023-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "train",
+      "month": "2018-02",
+      "modified": "2023-04-13",
+      "boundary": "2022-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "refit",
+      "month": "2018-02",
+      "modified": "2023-04-13",
+      "boundary": "2023-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "train",
+      "month": "2018-03",
+      "modified": "2023-04-13",
+      "boundary": "2022-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "refit",
+      "month": "2018-03",
+      "modified": "2023-04-13",
+      "boundary": "2023-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "train",
+      "month": "2018-04",
+      "modified": "2023-04-13",
+      "boundary": "2022-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "refit",
+      "month": "2018-04",
+      "modified": "2023-04-13",
+      "boundary": "2023-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "train",
+      "month": "2018-05",
+      "modified": "2023-04-13",
+      "boundary": "2022-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "refit",
+      "month": "2018-05",
+      "modified": "2023-04-13",
+      "boundary": "2023-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "train",
+      "month": "2018-06",
+      "modified": "2023-04-13",
+      "boundary": "2022-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "refit",
+      "month": "2018-06",
+      "modified": "2023-04-13",
+      "boundary": "2023-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "train",
+      "month": "2018-07",
+      "modified": "2023-04-13",
+      "boundary": "2022-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "refit",
+      "month": "2018-07",
+      "modified": "2023-04-13",
+      "boundary": "2023-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "train",
+      "month": "2018-08",
+      "modified": "2023-04-13",
+      "boundary": "2022-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "refit",
+      "month": "2018-08",
+      "modified": "2023-04-13",
+      "boundary": "2023-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "train",
+      "month": "2018-09",
+      "modified": "2023-04-13",
+      "boundary": "2022-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "refit",
+      "month": "2018-09",
+      "modified": "2023-04-13",
+      "boundary": "2023-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "train",
+      "month": "2018-10",
+      "modified": "2023-04-13",
+      "boundary": "2022-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "refit",
+      "month": "2018-10",
+      "modified": "2023-04-13",
+      "boundary": "2023-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "train",
+      "month": "2018-11",
+      "modified": "2023-04-13",
+      "boundary": "2022-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "refit",
+      "month": "2018-11",
+      "modified": "2023-04-13",
+      "boundary": "2023-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "train",
+      "month": "2018-12",
+      "modified": "2023-04-13",
+      "boundary": "2022-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "refit",
+      "month": "2018-12",
+      "modified": "2023-04-13",
+      "boundary": "2023-01-01",
+      "later_snapshot": true
+    },
+    {
+      "stage": "train",
+      "month": "2019-12",
+      "modified": "2022-12-06",
+      "boundary": "2022-01-01",
+      "later_snapshot": true
+    }
+  ],
+  "training_gate": "development-only runtime/memory pilot; no access to test labels for tuning or thresholding"
+}

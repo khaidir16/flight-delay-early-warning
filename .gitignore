@@ -1,0 +1,16 @@
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/EXPERIMENT_CONFIGURATION.json
+!/AIRPORT_HOLDOUT_MANIFEST.csv
+!/AIRPORT_WEATHER_STATION_MAPPING.csv
+!/DATASET_MANIFEST.csv
+!/DATASET_SPLIT_MANIFEST.csv
+!/scripts/
+/scripts/**
+!/scripts/**/
+!/scripts/**/*.py
+!/scripts/**/*requirements.txt
+__pycache__/
+.venv/
